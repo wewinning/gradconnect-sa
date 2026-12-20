@@ -394,6 +394,62 @@ def clean_graduates24_content(soup: BeautifulSoup, title: str) -> str:
     return "\n\n".join(cleaned)[:5000]
 
 
+def graduates24_application_url(detail: BeautifulSoup, detail_url: str) -> str | None:
+    """Find an external application destination, following Graduates24 /Apply redirects."""
+    headers = {"User-Agent": "GradConnectSA opportunity discovery (+https://wewinning.github.io/gradconnect-sa/)"}
+    apply_anchors = []
+    for anchor in detail.find_all("a", href=True):
+        label = re.sub(r"\\s+", " ", anchor.get_text(" ", strip=True)).strip().casefold()
+        href = requests.compat.urljoin(detail_url, anchor["href"])
+        if not is_http_url(href):
+            continue
+        host = urlsplit(href).netloc.lower()
+        if "graduates24.com" not in host and ("apply" in label or "application" in label):
+            return href
+        if "graduates24.com" in host and (
+            "apply" in label or "application" in label
+            or re.search(r"/apply(?:/|$)", urlsplit(href).path, re.I)
+        ):
+            apply_anchors.append(href)
+
+    excluded_hosts = (
+        "graduates24.com", "whatsapp.com", "api.whatsapp.com", "facebook.com",
+        "x.com", "twitter.com", "linkedin.com", "instagram.com",
+    )
+    for href in apply_anchors:
+        try:
+            response = requests.get(
+                href, headers=headers, timeout=20, allow_redirects=True
+            )
+            final_url = getattr(response, "url", href)
+            final_host = urlsplit(final_url).netloc.lower()
+            if is_http_url(final_url) and not any(
+                final_host == domain or final_host.endswith("." + domain)
+                for domain in excluded_hosts
+            ) and final_url.rstrip("/") != detail_url.rstrip("/"):
+                return final_url
+
+            redirected = BeautifulSoup(response.text or "", "html.parser")
+            external_links = []
+            for anchor in redirected.find_all("a", href=True):
+                label = re.sub(r"\\s+", " ", anchor.get_text(" ", strip=True)).strip().casefold()
+                target = requests.compat.urljoin(final_url, anchor["href"])
+                host = urlsplit(target).netloc.lower()
+                if not is_http_url(target) or any(
+                    host == domain or host.endswith("." + domain)
+                    for domain in excluded_hosts
+                ):
+                    continue
+                priority = 0 if any(word in label for word in ("apply", "career", "recruit", "vacanc", "browse jobs")) else 1
+                external_links.append((priority, target))
+            if external_links:
+                external_links.sort(key=lambda item: item[0])
+                return external_links[0][1]
+        except requests.RequestException as exc:
+            log.warning("Could not resolve Graduates24 application link %s: %s", href, exc)
+    return None
+
+
 def graduates24_detail_record(html: str, detail_url: str, kind: str) -> dict | None:
     """Parse one Graduates24 detail page into clean, review-only opportunity data."""
     detail = BeautifulSoup(html, "html.parser")
@@ -433,17 +489,7 @@ def graduates24_detail_record(html: str, detail_url: str, kind: str) -> dict | N
     if location_match:
         location = location_match.group(1).strip()
 
-    apply_url = None
-    for anchor in detail.find_all("a", href=True):
-        label = re.sub(r"\s+", " ", anchor.get_text(" ", strip=True)).strip().casefold()
-        href = requests.compat.urljoin(detail_url, anchor["href"])
-        if (
-            ("apply" in label or "application" in label)
-            and is_http_url(href)
-            and "graduates24.com" not in urlsplit(href).netloc.lower()
-        ):
-            apply_url = href
-            break
+    apply_url = graduates24_application_url(detail, detail_url)
 
     return {
         "url": detail_url,
@@ -456,6 +502,11 @@ def graduates24_detail_record(html: str, detail_url: str, kind: str) -> dict | N
         "source_category": "graduates24",
         "closing_date": deadline,
         "application_url": apply_url,
+        "verification_notes": (
+            "Application destination extracted from the Graduates24 Apply link. "
+            "Reviewer must confirm it is the employer's official application page "
+            "and verify the opportunity is still open before publishing."
+        ),
     }
 
 
