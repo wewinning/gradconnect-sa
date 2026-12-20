@@ -121,7 +121,7 @@ async function loadOpportunities(){
  jobList.innerHTML='<div class="empty">Loading current opportunities…</div>';
  const endpoint=SUPABASE_URL+'/rest/v1/opportunities?select=id,title,employer,opportunity_type,industry,fields_of_study,description,eligibility,location,closing_date,application_url&status=eq.published&is_active=eq.true&order=closing_date.asc.nullslast';
  try{
-  const response=await fetch(endpoint,{headers:{apikey:SUPABASE_PUBLIC_KEY,Authorization:'Bearer '+SUPABASE_PUBLIC_KEY}});
+  const response=await fetch(endpoint,{headers:{apikey:SUPABASE_PUBLIC_KEY}});
   if(!response.ok)throw new Error('Database request failed ('+response.status+').');
   const rows=await response.json();
   listings=Array.isArray(rows)?rows:[];
