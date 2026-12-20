@@ -53,7 +53,7 @@ footer{padding:30px 0;background:#172b45;color:#dce5ee}.footer-inner{display:fle
 <a class="category" href="#opportunities" data-category="Learnership"><div class="cat-icon">📘</div><h3>Learnerships</h3><p>Combine learning and workplace training while you develop.</p></a>
 </div></div></section>
 <section id="opportunities"><div class="wrap">
-<div class="section-head"><div><div class="eyebrow">Find your opportunity</div><h2>Explore opportunities</h2><p>Search by category, field or location.</p></div><span class="demo">SAMPLE LISTINGS</span></div>
+<div class="section-head"><div><div class="eyebrow">Find your opportunity</div><h2>Explore opportunities</h2><p>Search by category, field or location.</p></div><span class="demo">LIVE OPPORTUNITIES</span></div>
 <div class="filters"><input id="jobQuery" placeholder="Search opportunities..." aria-label="Search opportunities"><select id="typeFilter" aria-label="Filter by type"><option value="">All opportunity types</option><option>Graduate programme</option><option>Internship</option><option>Learnership</option></select><select id="fieldFilter" aria-label="Filter by field"><option value="">All fields</option><option>Finance</option><option>Technology</option><option>Business</option><option>Engineering</option></select></div>
 <div class="jobs" id="jobList"></div>
 <div class="ad-slot infeed" aria-label="Advertisement placement"><span class="ad-label">Advertisement</span><strong>Sponsored placement</strong><span class="ad-copy">Reserved for a clearly labelled, relevant advertiser between opportunity listings.</span></div>
@@ -114,7 +114,7 @@ function render(){
  const filtered=listings.filter(j=>(!q||[j.title,j.employer,j.location,j.industry,...(j.fields_of_study||[])].join(" ").toLowerCase().includes(q))&&(!t||typeLabels[j.opportunity_type]===t)&&(!f||j.industry===f||(j.fields_of_study||[]).includes(f)));
  jobList.innerHTML=filtered.length?filtered.map(card).join(""):'<div class="empty">No matching published opportunities right now. Try another search or check back soon.</div>';
  const chosen=listings.filter(j=>saved.some(x=>String(x)===String(j.id)));
- savedList.innerHTML=chosen.length?chosen.map(card).join(""):'<div class="empty">You haven\\'t saved any opportunities yet. Use the bookmark button on a listing to save it here.</div>';
+ savedList.innerHTML=chosen.length?chosen.map(card).join(""):'<div class="empty">You have not saved any opportunities yet. Use the bookmark button on a listing to save it here.</div>';
  document.getElementById("savedCount").textContent='('+saved.length+')';
 }
 async function loadOpportunities(){
