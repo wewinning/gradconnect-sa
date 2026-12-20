@@ -165,6 +165,56 @@ def is_directory_page(title: str) -> bool:
     return any(term in lowered for term in DIRECTORY_TITLE_TERMS)
 
 
+def looks_expired(title: str, description: str, item: dict | None = None) -> bool:
+    """Reject obvious closed/expired notices and dates already in the past."""
+    item = item or {}
+    text = f"{title} {description}".casefold()
+    phrases = (
+        "applications closed", "application closed", "vacancy closed",
+        "position closed", "opportunity closed", "no longer accepting applications",
+        "closing date has passed", "expired opportunity", "this vacancy has expired",
+        "applications are now closed",
+    )
+    if any(phrase in text for phrase in phrases):
+        return True
+
+    # Recognise explicit closing/deadline dates in search snippets.
+    patterns = (
+        r"(?:closing date|application deadline|apply before|applications close|closes on)[:\\s-]{0,20}([0-9]{1,2}[ /-][A-Za-z]+[ /-][0-9]{4})",
+        r"(?:closing date|application deadline|apply before|applications close|closes on)[:\\s-]{0,20}([A-Za-z]+ [0-9]{1,2},? [0-9]{4})",
+        r"(?:closing date|application deadline|apply before|applications close|closes on)[:\\s-]{0,20}([0-9]{4}-[0-9]{2}-[0-9]{2})",
+    )
+    today = datetime.now(SAST).date()
+    from datetime import datetime as _datetime
+    for pattern in patterns:
+        match = re.search(pattern, text)
+        if not match:
+            continue
+        raw_date = match.group(1).replace(",", "").strip()
+        parsed = None
+        for fmt in ("%d %B %Y", "%d %b %Y", "%d-%B-%Y", "%d/%B/%Y",
+                    "%B %d %Y", "%b %d %Y", "%Y-%m-%d"):
+            try:
+                parsed = _datetime.strptime(raw_date, fmt).date()
+                break
+            except ValueError:
+                pass
+        if parsed and parsed < today:
+            return True
+
+    # Search providers sometimes expose a publication date in metadata.
+    metadata = item.get("metadata") or {}
+    published = metadata.get("publishedTime") or metadata.get("published_time")
+    if published:
+        try:
+            published_date = date.fromisoformat(str(published)[:10])
+            if published_date < today.replace(year=today.year - 2):
+                return True
+        except ValueError:
+            pass
+    return False
+
+
 def candidate_record(item: dict):
     """Turn a search result into a deliberately incomplete review candidate."""
     source_url = item.get("url")
@@ -176,6 +226,9 @@ def candidate_record(item: dict):
 
     source_url = canonical_url(source_url)
     if is_blocked_source(source_url) or is_directory_page(title):
+        return None
+    if looks_expired(title, description, item):
+        log.info("Skipped likely expired listing: %s", title)
         return None
 
     kind = infer_opportunity_type(title, description)
@@ -191,8 +244,6 @@ def candidate_record(item: dict):
     host = urlsplit(source_url).netloc.lower()
     dedup_key = hashlib.sha256(source_url.encode("utf-8")).hexdigest()
 
-    # Search results are leads only. Never invent a deadline, employer
-    # application URL, location, eligibility or qualification requirements.
     return {
         "title": title[:300],
         "employer": employer,
@@ -222,7 +273,6 @@ def candidate_record(item: dict):
         "last_verified_at": datetime.now(SAST).isoformat(),
         "is_active": True,
     }
-
 
 def select_queries(now: datetime, count: int):
     count = max(1, min(count, len(SEARCH_QUERIES)))
