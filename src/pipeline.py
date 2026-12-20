@@ -311,6 +311,8 @@ def clean_graduates24_content(soup: BeautifulSoup, title: str) -> str:
         "resume-builder", "cv-builder", "author-box", "comments",
     )
     for node in list(page.find_all(True)):
+        if node.attrs is None:  # A parent may already have removed this descendant.
+            continue
         identity = " ".join([
             str(node.get("id") or ""),
             " ".join(node.get("class") or []),
