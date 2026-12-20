@@ -181,9 +181,9 @@ def looks_expired(title: str, description: str, item: dict | None = None) -> boo
 
     # Recognise explicit closing/deadline dates in search snippets.
     patterns = (
-        r"(?:closing date|application deadline|apply before|applications close|closes on)[:\s-]{0,20}([0-9]{1,2}[ /-][A-Za-z]+[ /-][0-9]{4})",
-        r"(?:closing date|application deadline|apply before|applications close|closes on)[:\s-]{0,20}([A-Za-z]+ [0-9]{1,2},? [0-9]{4})",
-        r"(?:closing date|application deadline|apply before|applications close|closes on)[:\s-]{0,20}([0-9]{4}-[0-9]{2}-[0-9]{2})",
+        r"(?:closing date|application deadline|apply before|applications close|applications close on|closes on)[:\s-]{0,20}([0-9]{1,2}[ /-][A-Za-z]+[ /-][0-9]{4})",
+        r"(?:closing date|application deadline|apply before|applications close|applications close on|closes on)[:\s-]{0,20}([A-Za-z]+ [0-9]{1,2},? [0-9]{4})",
+        r"(?:closing date|application deadline|apply before|applications close|applications close on|closes on)[:\s-]{0,20}([0-9]{4}-[0-9]{2}-[0-9]{2})",
     )
     today = datetime.now(SAST).date()
     from datetime import datetime as _datetime
