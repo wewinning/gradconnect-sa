@@ -568,11 +568,21 @@ def lookup(column: str, value: str):
 def save_pending(record):
     existing = lookup("source_url", record["source_url"])
     if existing:
-        # A repeat discovery cannot alter reviewed fields or publication status.
+        # Refresh clean extraction fields only while a record is still awaiting review.
+        # Never alter a published, rejected, or expired record on repeat discovery.
+        if existing.get("status") == "pending_review" and record.get("source_category") == "graduates24":
+            refresh_fields = (
+                "title", "employer", "description", "location", "closing_date",
+                "application_url", "source_title", "source_domain",
+                "verification_notes", "last_verified_at",
+            )
+            refresh = {key: record.get(key) for key in refresh_fields}
+        else:
+            refresh = {"last_verified_at": record["last_verified_at"]}
         http_json(
             "PATCH", supabase_url(), headers=supabase_headers("return=minimal"),
             params={"id": f"eq.{existing['id']}"},
-            payload={"last_verified_at": record["last_verified_at"]},
+            payload=refresh,
         )
         return "already_seen"
 
