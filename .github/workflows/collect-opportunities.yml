@@ -2,6 +2,12 @@ name: GradConnect SA opportunity collection
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/collect-opportunities.yml"
+      - "src/**"
+      - "requirements.txt"
   schedule:
     - cron: "0 6 * * *"   # 08:00 South Africa time (UTC+2)
     - cron: "0 14 * * *"  # 16:00 South Africa time (UTC+2)
