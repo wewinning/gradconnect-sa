@@ -16,6 +16,7 @@ from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 from zoneinfo import ZoneInfo
 
 import requests
+from bs4 import BeautifulSoup
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 log = logging.getLogger("gradconnect")
@@ -231,8 +232,8 @@ def candidate_record(item: dict):
         log.info("Skipped likely expired listing: %s", title)
         return None
 
-    kind = infer_opportunity_type(title, description)
-    if not kind:
+    kind = item.get("opportunity_type") or infer_opportunity_type(title, description)
+    if kind not in {"graduate_programme", "internship", "learnership"}:
         return None
 
     employer_value = item.get("company") or item.get("employer")
@@ -256,12 +257,12 @@ def candidate_record(item: dict):
         ),
         "eligibility": None,
         "location": None,
-        "closing_date": None,
-        "application_url": None,
+        "closing_date": closing_date(item.get("closing_date")),
+        "application_url": item.get("application_url") if is_http_url(item.get("application_url")) and "graduates24.com" not in urlsplit(item.get("application_url")).netloc.lower() else None,
         "source_url": source_url,
         "source_title": title[:500],
         "source_domain": host,
-        "source_category": "discovery_search",
+        "source_category": item.get("source_category") or "discovery_search",
         "dedup_key": dedup_key,
         "status": "pending_review",
         "verification_notes": (
@@ -273,6 +274,85 @@ def candidate_record(item: dict):
         "last_verified_at": datetime.now(SAST).isoformat(),
         "is_active": True,
     }
+
+
+GRADUATES24_CATEGORIES = {
+    "internship": "https://www.graduates24.com/internshipprogrammes",
+    "graduate_programme": "https://www.graduates24.com/graduate_programmes",
+    "learnership": "https://www.graduates24.com/learnerships",
+}
+
+
+def graduates24_candidates(max_per_category: int = 8):
+    """Discover listing detail pages from Graduates24 without using Firecrawl credits."""
+    found = []
+    headers = {"User-Agent": "GradConnectSA opportunity discovery (+https://wewinning.github.io/gradconnect-sa/)"}
+    for kind, category_url in GRADUATES24_CATEGORIES.items():
+        try:
+            response = requests.get(category_url, headers=headers, timeout=45)
+            response.raise_for_status()
+            soup = BeautifulSoup(response.text, "html.parser")
+        except Exception:
+            log.exception("Could not read Graduates24 category: %s", category_url)
+            continue
+        detail_urls = []
+        for anchor in soup.find_all("a", href=True):
+            label = re.sub(r"\s+", " ", anchor.get_text(" ", strip=True)).strip().casefold()
+            if label not in {"read more", "view details"}:
+                continue
+            href = requests.compat.urljoin(category_url, anchor["href"])
+            parsed = urlsplit(href)
+            if parsed.netloc.lower() not in {"www.graduates24.com", "graduates24.com"}:
+                continue
+            if parsed.path.rstrip("/") in {"/", "/internshipprogrammes", "/graduate_programmes", "/learnerships"}:
+                continue
+            if href not in detail_urls:
+                detail_urls.append(href)
+            if len(detail_urls) >= max_per_category:
+                break
+        for detail_url in detail_urls:
+            try:
+                page = requests.get(detail_url, headers=headers, timeout=45)
+                page.raise_for_status()
+                detail = BeautifulSoup(page.text, "html.parser")
+            except Exception:
+                log.exception("Could not read Graduates24 detail page: %s", detail_url)
+                continue
+            heading = detail.find("h1")
+            title = heading.get_text(" ", strip=True) if heading else ""
+            if not title:
+                continue
+            main = detail.find("main") or detail.find("article") or detail.body
+            description = re.sub(r"\s+", " ", main.get_text(" ", strip=True))[:3000] if main else ""
+            if looks_expired(title, description):
+                continue
+            deadline = None
+            match = re.search(r"(?:closing date|closes)[:\s]+([A-Za-z]+\s+\d{1,2},?\s+\d{4}|\d{1,2}\s+[A-Za-z]+\s+\d{4})", description, re.I)
+            if match:
+                raw = match.group(1).replace(",", "")
+                for fmt in ("%B %d %Y", "%b %d %Y", "%d %B %Y", "%d %b %Y"):
+                    try:
+                        deadline = datetime.strptime(raw, fmt).date().isoformat()
+                        break
+                    except ValueError:
+                        pass
+            if deadline and date.fromisoformat(deadline) < datetime.now(SAST).date():
+                continue
+            apply_url = None
+            for anchor in detail.find_all("a", href=True):
+                label = re.sub(r"\s+", " ", anchor.get_text(" ", strip=True)).strip().casefold()
+                if label in {"apply now", "click here to apply", "apply here", "apply online"}:
+                    target = requests.compat.urljoin(detail_url, anchor["href"])
+                    if is_http_url(target) and "graduates24.com" not in urlsplit(target).netloc.lower():
+                        apply_url = target
+                        break
+            found.append({
+                "url": detail_url, "title": title, "description": description,
+                "opportunity_type": kind, "source_category": "graduates24",
+                "closing_date": deadline, "application_url": apply_url,
+            })
+    return found
+
 
 def select_queries(now: datetime, count: int):
     count = max(1, min(count, len(SEARCH_QUERIES)))
@@ -394,6 +474,27 @@ def main():
     queries = select_queries(datetime.now(SAST), search_count)
     seen = set()
     searched = failed_searches = processed = inserted = skipped = errors = 0
+
+    # Direct requests to Graduates24 do not consume Firecrawl credits.
+    directory_items = graduates24_candidates()
+    log.info("Graduates24 discovery returned %s candidate pages.", len(directory_items))
+    for item in directory_items:
+        record = candidate_record(item)
+        if not record or record["source_url"] in seen:
+            skipped += 1
+            continue
+        seen.add(record["source_url"])
+        processed += 1
+        try:
+            outcome = save_pending(record)
+            if outcome == "inserted":
+                inserted += 1
+                log.info("Queued Graduates24 candidate: %s", record["title"])
+            else:
+                skipped += 1
+        except Exception:
+            errors += 1
+            log.exception("Could not save Graduates24 candidate: %s", record["source_url"])
 
     for query in queries:
         try:
