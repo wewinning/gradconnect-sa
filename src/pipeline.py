@@ -256,7 +256,7 @@ def candidate_record(item: dict):
             "Potential opportunity discovered by automated search. Review the original source."
         ),
         "eligibility": None,
-        "location": None,
+        "location": item.get("location"),
         "closing_date": closing_date(item.get("closing_date")),
         "application_url": item.get("application_url") if is_http_url(item.get("application_url")) and "graduates24.com" not in urlsplit(item.get("application_url")).netloc.lower() else None,
         "source_url": source_url,
@@ -341,7 +341,9 @@ def clean_graduates24_content(soup: BeautifulSoup, title: str) -> str:
     for node in list(root.find_all(["p", "div", "section", "ul", "ol", "h2", "h3"])):
         text = re.sub(r"\s+", " ", node.get_text(" ", strip=True)).casefold()
         if text and any(phrase in text for phrase in promo_phrases):
-            node.decompose()
+            # Do not remove a large article wrapper just because a sidebar ad is nested inside it.
+            if node.name not in {"div", "section"} or len(text) <= 900:
+                node.decompose()
 
     lines = []
     for node in root.find_all(["h2", "h3", "h4", "p", "li"]):
@@ -682,9 +684,9 @@ def main():
         searched, failed_searches, processed, inserted, skipped, errors,
     )
 
-    if searched == 0:
+    if searched == 0 and processed == 0:
         raise SystemExit(
-            "No discovery searches succeeded. Check Firecrawl credentials and rate limits."
+            "No discovery sources returned candidates. Check source availability and Firecrawl credentials."
         )
     if errors:
         raise SystemExit(f"Collection completed with {errors} save/expiry errors; inspect Actions logs.")
