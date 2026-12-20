@@ -1,6 +1,8 @@
 import importlib.util
 import pathlib
 import unittest
+from types import SimpleNamespace
+from unittest.mock import patch
 
 MODULE = pathlib.Path(__file__).resolve().parents[1] / "src" / "pipeline.py"
 spec = importlib.util.spec_from_file_location("gradconnect_pipeline", MODULE)
@@ -157,6 +159,29 @@ class PipelineTests(unittest.TestCase):
         self.assertNotIn("Share on WhatsApp", record["description"])
         self.assertNotIn("Create and download a professional", record["description"])
         self.assertNotIn("Related Opportunities", record["description"])
+
+
+    def test_graduates24_resolves_internal_apply_redirect(self):
+        detail = pipeline.BeautifulSoup(
+            '<a href="/Apply/15290">Apply Now</a>', "html.parser"
+        )
+        redirect_page = (
+            '<html><body><a href="https://erecruitment.treasury.gov.za/'
+            'eRecruitment/#/browseJobs">Browse Jobs</a></body></html>'
+        )
+        response = SimpleNamespace(
+            url="https://www.graduates24.com/Apply/15290",
+            text=redirect_page,
+        )
+        with patch.object(pipeline.requests, "get", return_value=response) as mocked:
+            result = pipeline.graduates24_application_url(
+                detail, "https://www.graduates24.com/national-treasury-internships-2027"
+            )
+        self.assertEqual(
+            result,
+            "https://erecruitment.treasury.gov.za/eRecruitment/#/browseJobs",
+        )
+        mocked.assert_called_once()
 
 
 if __name__ == "__main__":
