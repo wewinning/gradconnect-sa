@@ -138,7 +138,7 @@ async function loadOpportunities(){
  }
 }
 function notify(msg){let el=document.getElementById("toast");el.textContent=msg;el.style.display="block";setTimeout(()=>el.style.display="none",2100)}
-document.addEventListener("click",e=>{let b=e.target.closest("[data-save]");if(b){let id=Number(b.dataset.save);saved=saved.includes(id)?saved.filter(x=>x!==id):[...saved,id];localStorage.setItem("gcsaved",JSON.stringify(saved));render();notify(saved.includes(id)?"Opportunity saved on this device":"Removed from saved opportunities")}});
+document.addEventListener("click",e=>{let b=e.target.closest("[data-save]");if(b){let id=b.dataset.save;saved=saved.some(x=>String(x)===String(id))?saved.filter(x=>String(x)!==String(id)):[...saved,id];localStorage.setItem("gcsaved",JSON.stringify(saved));render();notify(saved.includes(id)?"Opportunity saved on this device":"Removed from saved opportunities")}});
 ["jobQuery","typeFilter","fieldFilter"].forEach(id=>document.getElementById(id).addEventListener("input",render));
 document.getElementById("heroSearch").addEventListener("submit",e=>{e.preventDefault();document.getElementById("jobQuery").value=document.getElementById("heroQuery").value;render();document.getElementById("opportunities").scrollIntoView()});
 document.querySelectorAll("[data-category]").forEach(a=>a.addEventListener("click",()=>{document.getElementById("typeFilter").value=a.dataset.category;render()}));
