@@ -32,13 +32,13 @@ jobs:
       - name: Run local validation tests
         run: python -m unittest discover -s tests -v
 
-      - name: Collect candidates for human review
+      - name: Discover candidates for human review
         env:
           FIRECRAWL_API_KEY: ${{ secrets.FIRECRAWL_API_KEY }}
-          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
-          OPENAI_MODEL: gpt-6.2-sol
           MAX_RESULTS_PER_QUERY: "4"
-          MAX_PAGES_PER_RUN: "20"
+          MAX_SEARCHES_PER_RUN: "6"
+          MAX_CANDIDATES_PER_RUN: "20"
+          FIRECRAWL_MIN_INTERVAL_SECONDS: "6"
         run: python src/pipeline.py
