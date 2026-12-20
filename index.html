@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Find graduate programmes, internships and learnerships in South Africa. Build practical skills and take your next career step.">
+<title>GradConnect SA — Your next step starts here</title>
+<style>
+:root{--ink:#172b45;--muted:#65758b;--line:#e6ebf1;--bg:#f7f9fc;--white:#fff;--green:#137c67;--green2:#e9f5f1;--blue:#edf3fb;--shadow:0 12px 32px rgba(23,43,69,.06)}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}a{color:inherit}button,input,select{font:inherit}.wrap{width:min(1120px,calc(100% - 40px));margin:auto}.topbar{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}.nav{height:72px;display:flex;align-items:center;justify-content:space-between}.brand{font-size:21px;font-weight:800;letter-spacing:-.8px;text-decoration:none}.brand span{color:var(--green)}.links{display:flex;gap:28px;align-items:center}.links a{text-decoration:none;color:#53647a;font-weight:600;font-size:14px}.links a:hover{color:var(--green)}.nav-cta,.btn{border:0;border-radius:10px;padding:11px 16px;background:var(--green);color:#fff;font-weight:700;text-decoration:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px}.nav-cta:hover,.btn:hover{background:#0d6655}.menu{display:none;background:white;border:1px solid var(--line);border-radius:9px;padding:8px 11px}
+.hero{padding:68px 0 52px;background:linear-gradient(115deg,#f1f6f8 0%,#f7f9fc 58%,#edf6f2 100%)}.hero-grid{display:grid;grid-template-columns:1.2fr .8fr;gap:50px;align-items:center}.eyebrow{font-size:12px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:var(--green)}h1{font-size:clamp(38px,5vw,58px);line-height:1.06;letter-spacing:-2.5px;margin:13px 0 18px;max-width:650px}.hero p{font-size:17px;color:var(--muted);max-width:560px;margin:0 0 26px}.searchbox{display:flex;gap:9px;background:#fff;padding:8px;border:1px solid var(--line);border-radius:13px;box-shadow:var(--shadow);max-width:620px}.searchbox input{border:0;outline:0;flex:1;min-width:0;padding:8px 10px}.hero-note{font-size:12px;color:var(--muted);margin-top:12px}.hero-card{background:#fff;border:1px solid var(--line);border-radius:20px;padding:25px;box-shadow:var(--shadow);transform:rotate(1deg)}.hero-card h3{margin:0 0 18px;font-size:16px}.mini-stat{display:flex;justify-content:space-between;padding:14px 0;border-top:1px solid var(--line);align-items:center}.mini-stat strong{font-size:22px}.mini-stat span{color:var(--muted);font-size:13px}.spark{width:42px;height:42px;border-radius:12px;background:var(--green2);display:grid;place-items:center;color:var(--green);font-size:20px}
+section{padding:58px 0}.section-head{display:flex;justify-content:space-between;align-items:end;gap:20px;margin-bottom:25px}.section-head h2{font-size:29px;letter-spacing:-1px;margin:4px 0}.section-head p{margin:0;color:var(--muted)}.text-link{color:var(--green);font-weight:700;text-decoration:none;font-size:14px}.category-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.category{background:#fff;border:1px solid var(--line);border-radius:15px;padding:22px;text-decoration:none;transition:.2s}.category:hover,.skill:hover{transform:translateY(-3px);box-shadow:var(--shadow)}.cat-icon{width:43px;height:43px;border-radius:12px;background:var(--green2);display:grid;place-items:center;font-size:21px;margin-bottom:14px}.category h3{margin:0 0 5px;font-size:17px}.category p{margin:0;color:var(--muted);font-size:13px}
+#opportunities{background:#fff}.filters{display:flex;gap:10px;flex-wrap:wrap;margin:22px 0}.filters input,.filters select{border:1px solid var(--line);background:#fff;border-radius:9px;padding:10px 12px;color:var(--ink);outline-color:var(--green)}.filters input{flex:1;min-width:210px}.filters select{min-width:155px}.jobs{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}.job{border:1px solid var(--line);border-radius:14px;padding:20px;background:#fff}.job-top{display:flex;justify-content:space-between;gap:12px}.company-mark{width:42px;height:42px;border-radius:11px;background:var(--blue);display:grid;place-items:center;font-weight:800;color:#3c5c84;flex-shrink:0}.job h3{font-size:17px;margin:0 0 4px}.company{font-size:13px;color:var(--muted)}.save{border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 10px;cursor:pointer;color:#52637a;height:36px}.save.saved{color:var(--green);background:var(--green2);border-color:#c9e7dc}.tags{display:flex;flex-wrap:wrap;gap:7px;margin:16px 0}.tag{font-size:11px;font-weight:700;padding:5px 8px;border-radius:6px;background:#f1f4f8;color:#52637a}.job-foot{border-top:1px solid var(--line);padding-top:12px;display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:12px}.demo{font-size:10px;color:#8a5a16;background:#fff5df;border-radius:5px;padding:4px 6px;font-weight:800;letter-spacing:.4px}.empty{grid-column:1/-1;text-align:center;padding:38px;border:1px dashed #ccd5df;border-radius:13px;color:var(--muted)}
+.skills-intro{max-width:650px}.skills-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:15px}.skill{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px;transition:.2s}.skill .symbol{font-size:23px}.skill h3{margin:12px 0 5px;font-size:17px}.skill p{margin:0;color:var(--muted);font-size:13px;min-height:60px}.skill a{display:inline-block;margin-top:14px;color:var(--green);font-weight:700;text-decoration:none;font-size:13px}.guide{margin-top:20px;background:#edf5f2;border-radius:16px;padding:24px;display:flex;justify-content:space-between;align-items:center;gap:20px}.guide h3{margin:0 0 5px}.guide p{margin:0;color:#536b68;font-size:14px}
+.resources{background:#fff}.resource-list{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.resource{padding:19px;border:1px solid var(--line);border-radius:13px}.resource small{color:var(--green);font-weight:800;text-transform:uppercase;letter-spacing:.8px;font-size:10px}.resource h3{font-size:16px;margin:8px 0}.resource p{font-size:13px;color:var(--muted);margin:0 0 12px}.resource a{color:var(--green);font-weight:700;font-size:13px;text-decoration:none}
+footer{padding:30px 0;background:#172b45;color:#dce5ee}.footer-inner{display:flex;justify-content:space-between;gap:20px;align-items:center}.footer-inner p{font-size:12px;color:#aebdcd;margin:5px 0 0}.footer-links{display:flex;gap:18px}.footer-links a{font-size:12px;color:#dce5ee;text-decoration:none}
+.notice{font-size:12px;color:var(--muted);margin-top:15px}.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#172b45;color:white;padding:11px 16px;border-radius:9px;display:none;z-index:10;font-size:13px}
+
+.ad-slot{background:#fff;border:1px dashed #cbd5df;border-radius:13px;padding:14px;text-align:center;color:#78879a;min-height:100px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px}
+.ad-slot .ad-label{font-size:10px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:#8794a5}
+.ad-slot .ad-copy{font-size:12px}
+.ad-slot.banner{min-height:104px;margin:0 auto;max-width:970px}
+.ad-slot.infeed{min-height:210px;grid-column:1/-1}
+.ad-slot.resource-ad{min-height:125px;margin-top:18px}
+.ad-slot strong{color:#52647a;font-size:13px}
+
+@media(max-width:760px){.wrap{width:min(100% - 30px,600px)}.links{display:none;position:absolute;top:71px;left:0;right:0;background:#fff;padding:18px 22px;border-bottom:1px solid var(--line);flex-direction:column;align-items:flex-start}.links.open{display:flex}.menu{display:block}.nav-cta{display:none}.hero{padding:48px 0 38px}.hero-grid{grid-template-columns:1fr;gap:28px}.hero-card{transform:none}.category-grid,.skills-grid,.resource-list{grid-template-columns:1fr}.jobs{grid-template-columns:1fr}.section-head{align-items:flex-start;flex-direction:column}.guide{align-items:flex-start;flex-direction:column}.footer-inner{align-items:flex-start;flex-direction:column}.footer-links{flex-wrap:wrap}.ad-slot.banner{min-height:90px}.ad-slot.infeed{min-height:150px}}
+</style>
+</head>
+<body>
+<header class="topbar"><div class="wrap nav">
+<a class="brand" href="#">GradConnect<span>SA.</span></a>
+<nav class="links" id="navlinks"><a href="#opportunities">Opportunities</a><a href="#skills">Build your skills</a><a href="#resources">Career resources</a><a href="#saved">Saved <span id="savedCount">(0)</span></a></nav>
+<a class="nav-cta" href="#opportunities">Explore opportunities <span>→</span></a>
+<button class="menu" id="menuBtn" aria-label="Toggle navigation">☰</button>
+</div></header>
+<main>
+<section class="hero"><div class="wrap hero-grid">
+<div><div class="eyebrow">A simpler start to your career</div><h1>Your next step starts here.</h1><p>Find graduate programmes, internships and learnerships across South Africa. Build useful skills and feel more prepared for the world of work.</p>
+<form class="searchbox" id="heroSearch"><input id="heroQuery" aria-label="Search opportunities" placeholder="Search roles, companies or fields"><button class="btn">Search</button></form>
+<div class="hero-note">Made for South African students, graduates and future professionals.</div></div>
+<div class="hero-card"><h3>Make your next move</h3>
+<div class="mini-stat"><div><strong>01</strong><br><span>Discover opportunities</span></div><div class="spark">⌕</div></div>
+<div class="mini-stat"><div><strong>02</strong><br><span>Build in-demand skills</span></div><div class="spark">↗</div></div>
+<div class="mini-stat"><div><strong>03</strong><br><span>Take the next step</span></div><div class="spark">✓</div></div>
+</div></div></section>
+<section style="padding:18px 0 8px"><div class="wrap">
+<div class="ad-slot banner" aria-label="Advertisement placement"><span class="ad-label">Advertisement</span><strong>Ad space</strong><span class="ad-copy">A responsive banner placement for a future advertising partner.</span></div>
+</div></section>
+<section><div class="wrap"><div class="section-head"><div><div class="eyebrow">Explore</div><h2>What are you looking for?</h2><p>Start with the opportunity that suits your next step.</p></div></div>
+<div class="category-grid">
+<a class="category" href="#opportunities" data-category="Graduate programme"><div class="cat-icon">🎓</div><h3>Graduate programmes</h3><p>Structured entry-level programmes for recent graduates.</p></a>
+<a class="category" href="#opportunities" data-category="Internship"><div class="cat-icon">💼</div><h3>Internships</h3><p>Gain practical workplace experience and grow your confidence.</p></a>
+<a class="category" href="#opportunities" data-category="Learnership"><div class="cat-icon">📘</div><h3>Learnerships</h3><p>Combine learning and workplace training while you develop.</p></a>
+</div></div></section>
+<section id="opportunities"><div class="wrap">
+<div class="section-head"><div><div class="eyebrow">Find your opportunity</div><h2>Explore opportunities</h2><p>Search by category, field or location.</p></div><span class="demo">SAMPLE LISTINGS</span></div>
+<div class="filters"><input id="jobQuery" placeholder="Search opportunities..." aria-label="Search opportunities"><select id="typeFilter" aria-label="Filter by type"><option value="">All opportunity types</option><option>Graduate programme</option><option>Internship</option><option>Learnership</option></select><select id="fieldFilter" aria-label="Filter by field"><option value="">All fields</option><option>Finance</option><option>Technology</option><option>Business</option><option>Engineering</option></select></div>
+<div class="jobs" id="jobList"></div>
+<div class="ad-slot infeed" aria-label="Advertisement placement"><span class="ad-label">Advertisement</span><strong>Sponsored placement</strong><span class="ad-copy">Reserved for a clearly labelled, relevant advertiser between opportunity listings.</span></div>
+<p class="notice">Advertising spaces are design placeholders only; no ads are currently being served. These are demonstration listings to show how the website works. They are not live vacancies. Always confirm opportunities and closing dates on the employer’s official website.</p>
+</div></section>
+<section id="skills"><div class="wrap"><div class="section-head"><div class="skills-intro"><div class="eyebrow">Grow your confidence</div><h2>Build your skills</h2><p>You don't need to know everything before you start. Choose one skill, learn the basics and practise as you go.</p></div></div>
+<div class="skills-grid">
+<article class="skill"><div class="symbol">📊</div><h3>Digital & data skills</h3><p>Build confidence with spreadsheets, data analysis, presentations and digital tools.</p><a href="#learning">Explore learning resources →</a></article>
+<article class="skill"><div class="symbol">🗣️</div><h3>Communication</h3><p>Practise professional writing, presentations, teamwork and clear communication.</p><a href="#learning">Explore learning resources →</a></article>
+<article class="skill"><div class="symbol">🧭</div><h3>Job readiness</h3><p>Prepare a clear CV, improve your LinkedIn profile and practise interviews.</p><a href="#resources">Explore career guides →</a></article>
+<article class="skill"><div class="symbol">💻</div><h3>Technology</h3><p>Explore beginner-friendly coding, IT support and digital technology skills.</p><a href="#learning">Explore learning resources →</a></article>
+<article class="skill"><div class="symbol">📈</div><h3>Business & finance</h3><p>Learn the foundations of accounting, business analysis and financial literacy.</p><a href="#learning">Explore learning resources →</a></article>
+<article class="skill"><div class="symbol">🤝</div><h3>Professional skills</h3><p>Strengthen problem-solving, adaptability, time management and collaboration.</p><a href="#resources">Explore career guides →</a></article>
+</div>
+<div class="guide"><div><h3>Small steps make progress.</h3><p>Pick one skill to work on this week. Consistency matters more than trying to learn everything at once.</p></div><a class="btn" href="#learning">Find free courses →</a></div>
+<div class="ad-slot resource-ad" aria-label="Advertisement placement"><span class="ad-label">Advertisement</span><strong>Career tools & learning partners</strong><span class="ad-copy">Reserved for relevant, clearly disclosed sponsored content.</span></div>
+</div></section>
+<section class="resources" id="learning"><div class="wrap"><div class="section-head"><div><div class="eyebrow">Learn at your own pace</div><h2>Free learning resources</h2><p>Start with trusted learning platforms and beginner-friendly courses.</p></div></div>
+<div class="resource-list">
+<article class="resource"><small>Digital skills</small><h3>Microsoft Learn</h3><p>Explore free, self-paced learning paths for Microsoft tools, data and technology.</p><a href="https://learn.microsoft.com/training/" target="_blank" rel="noopener">Visit Microsoft Learn ↗</a></article>
+<article class="resource"><small>Technology</small><h3>Cisco Skills for All</h3><p>Find free courses covering networking, cybersecurity, data and digital skills.</p><a href="https://skillsforall.com/" target="_blank" rel="noopener">Explore free courses ↗</a></article>
+<article class="resource"><small>Work experience</small><h3>Forage</h3><p>Try free virtual job simulations created with participating employers.</p><a href="https://www.theforage.com/" target="_blank" rel="noopener">Explore job simulations ↗</a></article>
+</div></div></section>
+<section id="resources"><div class="wrap"><div class="section-head"><div><div class="eyebrow">Take the next step</div><h2>Career resources</h2><p>Practical guidance for your journey into work.</p></div></div>
+<div class="resource-list">
+<article class="resource"><small>CV preparation</small><h3>Build a clear CV</h3><p>Show your education, projects, practical experience and transferable skills clearly.</p><a href="https://www.careerservices.co.za/" target="_blank" rel="noopener">Explore career guidance ↗</a></article>
+<article class="resource"><small>Interview preparation</small><h3>Prepare with purpose</h3><p>Practise explaining your experience with specific examples and a simple structure.</p><a href="https://www.theforage.com/" target="_blank" rel="noopener">Practise job simulations ↗</a></article>
+<article class="resource"><small>Applications</small><h3>Apply thoughtfully</h3><p>Check eligibility, tailor your application and confirm details with the employer.</p><a href="#opportunities">Browse opportunities ↗</a></article>
+</div></div></section>
+<section id="saved"><div class="wrap"><div class="section-head"><div><div class="eyebrow">Keep them close</div><h2>Saved opportunities</h2><p>Your bookmarked sample listings are stored on this device.</p></div></div><div class="jobs" id="savedList"><div class="empty">You haven't saved any opportunities yet. Use the bookmark button on a listing to save it here.</div></div></div></section>
+</main>
+<footer><div class="wrap footer-inner"><div><a class="brand" href="#" style="color:#fff">GradConnect<span>SA.</span></a><p>A simpler start to your career journey in South Africa.</p></div><div class="footer-links"><a href="#opportunities">Opportunities</a><a href="#skills">Build your skills</a><a href="#resources">Career resources</a></div><p style="font-size:11px;color:#aebdcd;margin:18px 0 0">This platform is intended to remain free for students. Advertising placements will be clearly labelled.</p></div></footer>
+<div class="toast" id="toast" role="status"></div>
+<script>
+const listings=[
+{id:1,title:"Graduate Finance Programme",company:"Example Financial Services",location:"Johannesburg, Gauteng",type:"Graduate programme",field:"Finance",detail:"A sample entry-level programme for graduates interested in finance and business.",closing:"Example closing date"},
+{id:2,title:"Technology Internship",company:"Example Digital Group",location:"Cape Town, Western Cape",type:"Internship",field:"Technology",detail:"A sample internship focused on digital projects and learning in a team.",closing:"Example closing date"},
+{id:3,title:"Business Administration Learnership",company:"Example Business Partners",location:"Pretoria, Gauteng",type:"Learnership",field:"Business",detail:"A sample work-based learning opportunity in business administration.",closing:"Example closing date"},
+{id:4,title:"Junior Engineering Internship",company:"Example Engineering Co.",location:"Durban, KwaZulu-Natal",type:"Internship",field:"Engineering",detail:"A sample opportunity for students and graduates interested in engineering.",closing:"Example closing date"}
+];
+let saved=JSON.parse(localStorage.getItem("gcsaved")||"[]");
+const jobList=document.getElementById("jobList"),savedList=document.getElementById("savedList");
+function card(j){return `<article class="job"><div class="job-top"><div style="display:flex;gap:12px"><div class="company-mark">${j.company.split(" ").map(x=>x[0]).slice(0,2).join("")}</div><div><h3>${j.title}</h3><div class="company">${j.company}</div></div></div><button class="save ${saved.includes(j.id)?"saved":""}" data-save="${j.id}" aria-label="Save ${j.title}">${saved.includes(j.id)?"♥":"♡"}</button></div><div class="tags"><span class="tag">${j.type}</span><span class="tag">${j.field}</span><span class="tag">${j.location}</span></div><p style="font-size:13px;color:#65758b;margin:0 0 15px">${j.detail}</p><div class="job-foot"><span>${j.closing}</span><span class="demo">DEMO</span></div></article>`}
+function render(){let q=document.getElementById("jobQuery").value.toLowerCase(),t=document.getElementById("typeFilter").value,f=document.getElementById("fieldFilter").value;let filtered=listings.filter(j=>(!q||[j.title,j.company,j.location,j.field].join(" ").toLowerCase().includes(q))&&(!t||j.type===t)&&(!f||j.field===f));jobList.innerHTML=filtered.length?filtered.map(card).join(""):'<div class="empty">No matching sample opportunities. Try changing your search or filters.</div>';let chosen=listings.filter(j=>saved.includes(j.id));savedList.innerHTML=chosen.length?chosen.map(card).join(""):'<div class="empty">You haven\\'t saved any opportunities yet. Use the bookmark button on a listing to save it here.</div>';document.getElementById("savedCount").textContent=`(${saved.length})`}
+function notify(msg){let el=document.getElementById("toast");el.textContent=msg;el.style.display="block";setTimeout(()=>el.style.display="none",2100)}
+document.addEventListener("click",e=>{let b=e.target.closest("[data-save]");if(b){let id=Number(b.dataset.save);saved=saved.includes(id)?saved.filter(x=>x!==id):[...saved,id];localStorage.setItem("gcsaved",JSON.stringify(saved));render();notify(saved.includes(id)?"Opportunity saved on this device":"Removed from saved opportunities")}});
+["jobQuery","typeFilter","fieldFilter"].forEach(id=>document.getElementById(id).addEventListener("input",render));
+document.getElementById("heroSearch").addEventListener("submit",e=>{e.preventDefault();document.getElementById("jobQuery").value=document.getElementById("heroQuery").value;render();document.getElementById("opportunities").scrollIntoView()});
+document.querySelectorAll("[data-category]").forEach(a=>a.addEventListener("click",()=>{document.getElementById("typeFilter").value=a.dataset.category;render()}));
+document.getElementById("menuBtn").addEventListener("click",()=>document.getElementById("navlinks").classList.toggle("open"));
+render();
+</script>
+</body></html>
