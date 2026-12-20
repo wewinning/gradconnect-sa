@@ -104,5 +104,60 @@ class PipelineTests(unittest.TestCase):
         }))
 
 
+    def test_graduates24_title_separates_employer_and_role(self):
+        title, employer = pipeline.clean_graduates24_title(
+            "Financial Sector Conduct Authority (FSCA): Work Integrated Learning Internships 2027"
+        )
+        self.assertEqual(title, "Work Integrated Learning Internships 2027")
+        self.assertEqual(employer, "Financial Sector Conduct Authority (FSCA)")
+
+    def test_graduates24_extraction_removes_ads_and_related_opportunities(self):
+        html = """
+        <html><body>
+          <header>Site navigation</header>
+          <main>
+            <h1>Financial Sector Conduct Authority (FSCA): Work Integrated Learning Internships 2027</h1>
+            <p>Financial Sector Conduct Authority (FSCA)</p>
+            <p>Pretoria, South Africa</p>
+            <p>Category: Internships</p>
+            <p>Closing date: December 25, 2027</p>
+            <p>Share on WhatsApp Share on X Copy Link</p>
+            <p>Do you have a CV? Create and download a professional looking CV.</p>
+            <article class="entry-content">
+              <p>The Financial Sector Conduct Authority (FSCA) invites applications from students studying towards qualifications that require practical workplace experience.</p>
+              <h2>Minimum Requirements</h2>
+              <ul>
+                <li>South African citizen.</li>
+                <li>Enrolled in a relevant tertiary qualification.</li>
+              </ul>
+              <h2>How to Apply</h2>
+              <p>Click Here to Apply</p>
+              <a href="https://www.fsca.co.za/careers/apply">Click Here to Apply</a>
+            </article>
+            <section class="related-opportunities">
+              <h2>Related Opportunities</h2>
+              <p>Other graduate programmes and learnerships.</p>
+            </section>
+            <footer>Footer links</footer>
+          </main>
+        </body></html>
+        """
+        record = pipeline.graduates24_detail_record(
+            html,
+            "https://www.graduates24.com/fsca-wil-internships",
+            "internship",
+        )
+        self.assertIsNotNone(record)
+        self.assertEqual(record["title"], "Work Integrated Learning Internships 2027")
+        self.assertEqual(record["employer"], "Financial Sector Conduct Authority (FSCA)")
+        self.assertEqual(record["location"], "Pretoria, South Africa")
+        self.assertEqual(record["closing_date"], "2027-12-25")
+        self.assertEqual(record["application_url"], "https://www.fsca.co.za/careers/apply")
+        self.assertIn("Minimum Requirements", record["description"])
+        self.assertNotIn("Share on WhatsApp", record["description"])
+        self.assertNotIn("Create and download a professional", record["description"])
+        self.assertNotIn("Related Opportunities", record["description"])
+
+
 if __name__ == "__main__":
     unittest.main()
