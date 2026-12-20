@@ -57,7 +57,7 @@ footer{padding:30px 0;background:#172b45;color:#dce5ee}.footer-inner{display:fle
 <div class="filters"><input id="jobQuery" placeholder="Search opportunities..." aria-label="Search opportunities"><select id="typeFilter" aria-label="Filter by type"><option value="">All opportunity types</option><option>Graduate programme</option><option>Internship</option><option>Learnership</option></select><select id="fieldFilter" aria-label="Filter by field"><option value="">All fields</option><option>Finance</option><option>Technology</option><option>Business</option><option>Engineering</option></select></div>
 <div class="jobs" id="jobList"></div>
 <div class="ad-slot infeed" aria-label="Advertisement placement"><span class="ad-label">Advertisement</span><strong>Sponsored placement</strong><span class="ad-copy">Reserved for a clearly labelled, relevant advertiser between opportunity listings.</span></div>
-<p class="notice">Advertising spaces are design placeholders only; no ads are currently being served. These are demonstration listings to show how the website works. They are not live vacancies. Always confirm opportunities and closing dates on the employer’s official website.</p>
+<p class="notice">Only verified, approved opportunities are displayed. Select “Apply on employer site” to continue directly with the employer. Always confirm eligibility and closing dates on the employer’s official website.</p>
 </div></section>
 <section id="skills"><div class="wrap"><div class="section-head"><div class="skills-intro"><div class="eyebrow">Grow your confidence</div><h2>Build your skills</h2><p>You don't need to know everything before you start. Choose one skill, learn the basics and practise as you go.</p></div></div>
 <div class="skills-grid">
@@ -88,22 +88,61 @@ footer{padding:30px 0;background:#172b45;color:#dce5ee}.footer-inner{display:fle
 <footer><div class="wrap footer-inner"><div><a class="brand" href="#" style="color:#fff">GradConnect<span>SA.</span></a><p>A simpler start to your career journey in South Africa.</p></div><div class="footer-links"><a href="#opportunities">Opportunities</a><a href="#skills">Build your skills</a><a href="#resources">Career resources</a></div><p style="font-size:11px;color:#aebdcd;margin:18px 0 0">This platform is intended to remain free for students. Advertising placements will be clearly labelled.</p></div></footer>
 <div class="toast" id="toast" role="status"></div>
 <script>
-const listings=[
-{id:1,title:"Graduate Finance Programme",company:"Example Financial Services",location:"Johannesburg, Gauteng",type:"Graduate programme",field:"Finance",detail:"A sample entry-level programme for graduates interested in finance and business.",closing:"Example closing date"},
-{id:2,title:"Technology Internship",company:"Example Digital Group",location:"Cape Town, Western Cape",type:"Internship",field:"Technology",detail:"A sample internship focused on digital projects and learning in a team.",closing:"Example closing date"},
-{id:3,title:"Business Administration Learnership",company:"Example Business Partners",location:"Pretoria, Gauteng",type:"Learnership",field:"Business",detail:"A sample work-based learning opportunity in business administration.",closing:"Example closing date"},
-{id:4,title:"Junior Engineering Internship",company:"Example Engineering Co.",location:"Durban, KwaZulu-Natal",type:"Internship",field:"Engineering",detail:"A sample opportunity for students and graduates interested in engineering.",closing:"Example closing date"}
-];
+const SUPABASE_URL="https://dxxlzxjlagzmhqsheufm.supabase.co";
+const SUPABASE_PUBLIC_KEY="sb_publishable_D1fePbjiuT8uF1lPWvej3A_yChIQF8J";
+let listings=[];
 let saved=JSON.parse(localStorage.getItem("gcsaved")||"[]");
 const jobList=document.getElementById("jobList"),savedList=document.getElementById("savedList");
-function card(j){return `<article class="job"><div class="job-top"><div style="display:flex;gap:12px"><div class="company-mark">${j.company.split(" ").map(x=>x[0]).slice(0,2).join("")}</div><div><h3>${j.title}</h3><div class="company">${j.company}</div></div></div><button class="save ${saved.includes(j.id)?"saved":""}" data-save="${j.id}" aria-label="Save ${j.title}">${saved.includes(j.id)?"♥":"♡"}</button></div><div class="tags"><span class="tag">${j.type}</span><span class="tag">${j.field}</span><span class="tag">${j.location}</span></div><p style="font-size:13px;color:#65758b;margin:0 0 15px">${j.detail}</p><div class="job-foot"><span>${j.closing}</span><span class="demo">DEMO</span></div></article>`}
-function render(){let q=document.getElementById("jobQuery").value.toLowerCase(),t=document.getElementById("typeFilter").value,f=document.getElementById("fieldFilter").value;let filtered=listings.filter(j=>(!q||[j.title,j.company,j.location,j.field].join(" ").toLowerCase().includes(q))&&(!t||j.type===t)&&(!f||j.field===f));jobList.innerHTML=filtered.length?filtered.map(card).join(""):'<div class="empty">No matching sample opportunities. Try changing your search or filters.</div>';let chosen=listings.filter(j=>saved.includes(j.id));savedList.innerHTML=chosen.length?chosen.map(card).join(""):'<div class="empty">You haven\\'t saved any opportunities yet. Use the bookmark button on a listing to save it here.</div>';document.getElementById("savedCount").textContent=`(${saved.length})`}
+const typeLabels={graduate_programme:"Graduate programme",internship:"Internship",learnership:"Learnership",other:"Other"};
+function escapeHTML(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function validExternalUrl(value){try{const u=new URL(value);return u.protocol==="https:"||u.protocol==="http:"?u.href:null;}catch{return null;}}
+function displayDate(value){if(!value)return "Closing date not specified";const d=new Date(value+"T00:00:00");return Number.isNaN(d.getTime())?"Closing date not specified":"Closes "+d.toLocaleDateString("en-ZA",{day:"numeric",month:"short",year:"numeric"});}
+function card(j){
+ const title=escapeHTML(j.title), company=escapeHTML(j.employer||"Employer not specified");
+ const initials=escapeHTML((j.employer||"GC").split(/\\s+/).map(x=>x[0]).slice(0,2).join("").toUpperCase());
+ const kind=escapeHTML(typeLabels[j.opportunity_type]||j.opportunity_type||"Opportunity");
+ const field=escapeHTML(j.industry||((j.fields_of_study||[]).slice(0,2).join(", "))||"Various fields");
+ const location=escapeHTML(j.location||"South Africa");
+ const detail=escapeHTML(j.description||j.eligibility||"View the employer's official page for full opportunity details.");
+ const apply=validExternalUrl(j.application_url);
+ const applyLink=apply?'<a class="btn" href="'+escapeHTML(apply)+'" target="_blank" rel="noopener noreferrer">Apply on employer site ↗</a>':'<span class="tag">Application link to be confirmed</span>';
+ const isSaved=saved.some(x=>String(x)===String(j.id));
+ return '<article class="job"><div class="job-top"><div style="display:flex;gap:12px"><div class="company-mark">'+initials+'</div><div><h3>'+title+'</h3><div class="company">'+company+'</div></div></div><button class="save '+(isSaved?"saved":"")+'" data-save="'+escapeHTML(j.id)+'" aria-label="Save '+title+'">'+(isSaved?"♥":"♡")+'</button></div><div class="tags"><span class="tag">'+kind+'</span><span class="tag">'+field+'</span><span class="tag">'+location+'</span></div><p style="font-size:13px;color:#65758b;margin:0 0 15px">'+detail+'</p><div class="job-foot"><span>'+escapeHTML(displayDate(j.closing_date))+'</span>'+applyLink+'</div></article>';
+}
+function render(){
+ const q=document.getElementById("jobQuery").value.toLowerCase(),t=document.getElementById("typeFilter").value,f=document.getElementById("fieldFilter").value;
+ const filtered=listings.filter(j=>(!q||[j.title,j.employer,j.location,j.industry,...(j.fields_of_study||[])].join(" ").toLowerCase().includes(q))&&(!t||typeLabels[j.opportunity_type]===t)&&(!f||j.industry===f||(j.fields_of_study||[]).includes(f)));
+ jobList.innerHTML=filtered.length?filtered.map(card).join(""):'<div class="empty">No matching published opportunities right now. Try another search or check back soon.</div>';
+ const chosen=listings.filter(j=>saved.some(x=>String(x)===String(j.id)));
+ savedList.innerHTML=chosen.length?chosen.map(card).join(""):'<div class="empty">You haven\\'t saved any opportunities yet. Use the bookmark button on a listing to save it here.</div>';
+ document.getElementById("savedCount").textContent='('+saved.length+')';
+}
+async function loadOpportunities(){
+ jobList.innerHTML='<div class="empty">Loading current opportunities…</div>';
+ const endpoint=SUPABASE_URL+'/rest/v1/opportunities?select=id,title,employer,opportunity_type,industry,fields_of_study,description,eligibility,location,closing_date,application_url&status=eq.published&is_active=eq.true&order=closing_date.asc.nullslast';
+ try{
+  const response=await fetch(endpoint,{headers:{apikey:SUPABASE_PUBLIC_KEY,Authorization:'Bearer '+SUPABASE_PUBLIC_KEY}});
+  if(!response.ok)throw new Error('Database request failed ('+response.status+').');
+  const rows=await response.json();
+  listings=Array.isArray(rows)?rows:[];
+  const fields=[...new Set(listings.flatMap(j=>[j.industry,...(j.fields_of_study||[])]).filter(Boolean))].sort();
+  const fieldSelect=document.getElementById("fieldFilter");
+  const existing=[...fieldSelect.options].map(o=>o.value);
+  fields.forEach(field=>{if(!existing.includes(field)){const option=document.createElement("option");option.value=field;option.textContent=field;fieldSelect.appendChild(option);}});
+  render();
+  if(!listings.length)jobList.innerHTML='<div class="empty">No approved opportunities are live just yet. New verified opportunities will appear here.</div>';
+ }catch(error){
+  console.error(error);
+  jobList.innerHTML='<div class="empty">We could not load opportunities at the moment. Please try refreshing the page later.</div>';
+  savedList.innerHTML='<div class="empty">Saved opportunities will appear here when the listings are available.</div>';
+ }
+}
 function notify(msg){let el=document.getElementById("toast");el.textContent=msg;el.style.display="block";setTimeout(()=>el.style.display="none",2100)}
 document.addEventListener("click",e=>{let b=e.target.closest("[data-save]");if(b){let id=Number(b.dataset.save);saved=saved.includes(id)?saved.filter(x=>x!==id):[...saved,id];localStorage.setItem("gcsaved",JSON.stringify(saved));render();notify(saved.includes(id)?"Opportunity saved on this device":"Removed from saved opportunities")}});
 ["jobQuery","typeFilter","fieldFilter"].forEach(id=>document.getElementById(id).addEventListener("input",render));
 document.getElementById("heroSearch").addEventListener("submit",e=>{e.preventDefault();document.getElementById("jobQuery").value=document.getElementById("heroQuery").value;render();document.getElementById("opportunities").scrollIntoView()});
 document.querySelectorAll("[data-category]").forEach(a=>a.addEventListener("click",()=>{document.getElementById("typeFilter").value=a.dataset.category;render()}));
 document.getElementById("menuBtn").addEventListener("click",()=>document.getElementById("navlinks").classList.toggle("open"));
-render();
+loadOpportunities();
 </script>
 </body></html>
