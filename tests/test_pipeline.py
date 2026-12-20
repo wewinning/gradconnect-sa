@@ -61,6 +61,27 @@ class PipelineTests(unittest.TestCase):
             "learnership",
         )
 
+    def test_expired_language_is_filtered(self):
+        self.assertTrue(pipeline.looks_expired(
+            "Graduate Internship Programme",
+            "Applications closed. The closing date has passed.",
+            {},
+        ))
+
+    def test_past_closing_date_is_filtered(self):
+        self.assertTrue(pipeline.looks_expired(
+            "Finance Internship Programme",
+            "Applications close on 2 July 2026.",
+            {},
+        ))
+
+    def test_current_open_listing_is_not_filtered_as_expired(self):
+        self.assertFalse(pipeline.looks_expired(
+            "Graduate Internship Programme",
+            "Applications open now. Closing date: 31 December 2027.",
+            {},
+        ))
+
     def test_generic_directory_pages_are_skipped(self):
         self.assertIsNone(pipeline.candidate_record({
             "url": "https://example.com/jobs",
