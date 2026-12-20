@@ -9,51 +9,78 @@ spec.loader.exec_module(pipeline)
 
 
 class PipelineTests(unittest.TestCase):
-    def test_canonical_url_removes_tracking(self):
+    def test_canonical_url_removes_tracking_parameters(self):
         url = "https://Example.com/jobs/role/?utm_source=mail&ref=abc&id=4"
         self.assertEqual(
             pipeline.canonical_url(url),
             "https://example.com/jobs/role?id=4",
         )
 
+    def test_supabase_endpoint_normalizes_project_and_rest_urls(self):
+        self.assertEqual(
+            pipeline.build_supabase_endpoint("https://project.supabase.co"),
+            "https://project.supabase.co/rest/v1/opportunities",
+        )
+        self.assertEqual(
+            pipeline.build_supabase_endpoint("https://project.supabase.co/rest/v1/"),
+            "https://project.supabase.co/rest/v1/opportunities",
+        )
+
+    def test_supabase_endpoint_rejects_unexpected_path(self):
+        with self.assertRaises(ValueError):
+            pipeline.build_supabase_endpoint("https://project.supabase.co/other/path")
+
     def test_date_must_be_real_iso_date(self):
         self.assertIsNone(pipeline.closing_date("31/12/2026"))
         self.assertIsNone(pipeline.closing_date("2026-02-30"))
         self.assertEqual(pipeline.closing_date("2026-12-31"), "2026-12-31")
 
-    def test_new_record_always_pending_review(self):
-        details = {
-            "is_opportunity": True,
-            "is_south_africa_relevant": True,
-            "title": "Finance Graduate Programme",
-            "employer": "Example Bank",
-            "opportunity_type": "graduate_programme",
-            "industry": "Finance",
-            "qualification_levels": ["Bachelor degree"],
-            "fields_of_study": ["Economics", "Finance"],
-            "description": "A graduate programme.",
-            "eligibility": None,
-            "location": "Johannesburg",
-            "closing_date": None,
-            "application_url": "https://example.com/apply",
-            "evidence_notes": "Listed on source page.",
+    def test_search_result_becomes_pending_review_with_no_invented_fields(self):
+        item = {
+            "url": "https://Example.com/jobs/finance-graduate?utm_source=mail",
+            "title": "Finance Graduate Programme 2027",
+            "description": "A graduate opportunity in South Africa.",
         }
-        row = pipeline.to_record(
-            details,
-            "https://example.com/jobs/finance?utm_campaign=mail",
-            "Careers",
-        )
+        row = pipeline.candidate_record(item)
+        self.assertIsNotNone(row)
         self.assertEqual(row["status"], "pending_review")
-        self.assertEqual(row["source_url"], "https://example.com/jobs/finance")
-        self.assertEqual(row["application_url"], "https://example.com/apply")
+        self.assertEqual(row["opportunity_type"], "graduate_programme")
+        self.assertIsNone(row["closing_date"])
+        self.assertIsNone(row["application_url"])
+        self.assertIsNone(row["employer"])
+        self.assertEqual(row["source_url"], "https://example.com/jobs/finance-graduate")
         self.assertTrue(row["dedup_key"])
 
-    def test_irrelevant_page_is_skipped(self):
-        self.assertIsNone(pipeline.to_record(
-            {"is_opportunity": False, "is_south_africa_relevant": True},
-            "https://example.com/careers",
-            "Careers",
-        ))
+    def test_internship_and_learnership_types(self):
+        self.assertEqual(
+            pipeline.infer_opportunity_type("Finance internship", ""),
+            "internship",
+        )
+        self.assertEqual(
+            pipeline.infer_opportunity_type("IT learnership", ""),
+            "learnership",
+        )
+
+    def test_generic_directory_pages_are_skipped(self):
+        self.assertIsNone(pipeline.candidate_record({
+            "url": "https://example.com/jobs",
+            "title": "Internship Jobs in South Africa",
+            "description": "Find all internships.",
+        }))
+
+    def test_social_network_sources_are_skipped(self):
+        self.assertIsNone(pipeline.candidate_record({
+            "url": "https://www.linkedin.com/jobs/view/123",
+            "title": "2027 Graduate Internship",
+            "description": "A South African graduate internship.",
+        }))
+
+    def test_irrelevant_pages_are_skipped(self):
+        self.assertIsNone(pipeline.candidate_record({
+            "url": "https://example.com/careers",
+            "title": "Experienced Accountant",
+            "description": "Five years experience required.",
+        }))
 
 
 if __name__ == "__main__":
