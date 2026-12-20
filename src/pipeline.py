@@ -283,6 +283,178 @@ GRADUATES24_CATEGORIES = {
 }
 
 
+def clean_graduates24_title(raw_title: str) -> tuple[str, str | None]:
+    """Separate a publisher's employer prefix from the actual opportunity title."""
+    title = re.sub(r"\s+", " ", raw_title or "").strip()
+    match = re.match(r"^([^:]{2,100}):\s*(.+)$", title)
+    if match:
+        employer = match.group(1).strip()
+        clean_title = match.group(2).strip()
+        if clean_title:
+            return clean_title, employer
+    return title, None
+
+
+def clean_graduates24_content(soup: BeautifulSoup, title: str) -> str:
+    """Extract the opportunity copy while excluding site chrome and promotions."""
+    page = BeautifulSoup(str(soup), "html.parser")
+
+    for node in page.select(
+        "script, style, noscript, iframe, svg, header, footer, nav, aside, "
+        "form, button, [role='navigation'], [aria-label*='share' i]"
+    ):
+        node.decompose()
+
+    noise_terms = (
+        "related", "recommend", "social", "share", "advert", "promotion",
+        "sidebar", "widget", "newsletter", "create-cv", "create_cv",
+        "resume-builder", "cv-builder", "author-box", "comments",
+    )
+    for node in list(page.find_all(True)):
+        identity = " ".join([
+            str(node.get("id") or ""),
+            " ".join(node.get("class") or []),
+            str(node.get("aria-label") or ""),
+        ]).casefold()
+        if any(term in identity for term in noise_terms):
+            node.decompose()
+
+    # Prefer article-specific containers over the full page wrapper.
+    containers = []
+    for selector in (
+        ".entry-content", ".post-content", ".job-description",
+        ".job-content", ".single-content", "article", "main",
+    ):
+        containers.extend(page.select(selector))
+    root = next(
+        (node for node in containers if len(node.get_text(" ", strip=True)) > 250),
+        page.body or page,
+    )
+
+    # Drop standalone promotional blocks, repeated navigation, and related-job copy.
+    promo_phrases = (
+        "create and download a professional", "do you have a cv",
+        "build a professional cv", "get started", "share on whatsapp",
+        "share on x", "copy link", "related opportunities",
+        "other opportunities", "job summary", "date listed",
+    )
+    for node in list(root.find_all(["p", "div", "section", "ul", "ol", "h2", "h3"])):
+        text = re.sub(r"\s+", " ", node.get_text(" ", strip=True)).casefold()
+        if text and any(phrase in text for phrase in promo_phrases):
+            node.decompose()
+
+    lines = []
+    for node in root.find_all(["h2", "h3", "h4", "p", "li"]):
+        # Avoid duplicating list text through parent list elements.
+        if node.name in {"ul", "ol"}:
+            continue
+        line = re.sub(r"\s+", " ", node.get_text(" ", strip=True)).strip()
+        if not line:
+            continue
+        lowered = line.casefold()
+        if any(phrase in lowered for phrase in promo_phrases):
+            continue
+        if lowered in {title.casefold(), "apply now", "click here to apply"}:
+            continue
+        if len(line) < 3:
+            continue
+        if line not in lines:
+            lines.append(line)
+
+    # Some themes render the article as plain text rather than semantic paragraphs.
+    if not lines:
+        raw = re.sub(r"\s+", " ", root.get_text(" ", strip=True)).strip()
+        raw = re.sub(re.escape(title), "", raw, flags=re.I).strip()
+        if raw:
+            lines = [raw]
+
+    # Stop at the application CTA; the link is captured separately.
+    cleaned = []
+    for line in lines:
+        if re.search(r"\b(?:apply now|click here to apply|apply online)\b", line, re.I):
+            before = re.split(r"\b(?:apply now|click here to apply|apply online)\b", line, flags=re.I)[0].strip()
+            if before:
+                cleaned.append(before)
+            break
+        cleaned.append(line)
+
+    # Remove duplicated employer/title and obvious page metadata from the opening.
+    while cleaned and (
+        cleaned[0].casefold() == title.casefold()
+        or cleaned[0].casefold().startswith("category:")
+        or cleaned[0].casefold().startswith("closing date:")
+        or cleaned[0].casefold().startswith("location:")
+    ):
+        cleaned.pop(0)
+
+    return "\n\n".join(cleaned)[:5000]
+
+
+def graduates24_detail_record(html: str, detail_url: str, kind: str) -> dict | None:
+    """Parse one Graduates24 detail page into clean, review-only opportunity data."""
+    detail = BeautifulSoup(html, "html.parser")
+    heading = detail.find("h1")
+    raw_title = heading.get_text(" ", strip=True) if heading else ""
+    if not raw_title:
+        return None
+
+    title, employer = clean_graduates24_title(raw_title)
+    description = clean_graduates24_content(detail, raw_title)
+    if not description or looks_expired(raw_title, description):
+        return None
+
+    # Use explicit detail-page metadata only; never infer an unknown closing date.
+    page_text = re.sub(r"\s+", " ", detail.get_text(" ", strip=True))
+    deadline = None
+    match = re.search(
+        r"(?:closing date|closes)[:\s]+"
+        r"([A-Za-z]+\s+\d{1,2},?\s+\d{4}|\d{1,2}\s+[A-Za-z]+\s+\d{4})",
+        page_text, re.I,
+    )
+    if match:
+        raw_date = match.group(1).replace(",", "")
+        for fmt in ("%B %d %Y", "%b %d %Y", "%d %B %Y", "%d %b %Y"):
+            try:
+                deadline = datetime.strptime(raw_date, fmt).date().isoformat()
+                break
+            except ValueError:
+                pass
+    if deadline and date.fromisoformat(deadline) < datetime.now(SAST).date():
+        return None
+
+    location = None
+    location_match = re.search(
+        r"\b([A-Z][A-Za-z .'-]{1,50},\s*South Africa)\b", page_text
+    )
+    if location_match:
+        location = location_match.group(1).strip()
+
+    apply_url = None
+    for anchor in detail.find_all("a", href=True):
+        label = re.sub(r"\s+", " ", anchor.get_text(" ", strip=True)).strip().casefold()
+        href = requests.compat.urljoin(detail_url, anchor["href"])
+        if (
+            ("apply" in label or "application" in label)
+            and is_http_url(href)
+            and "graduates24.com" not in urlsplit(href).netloc.lower()
+        ):
+            apply_url = href
+            break
+
+    return {
+        "url": detail_url,
+        "title": title,
+        "company": employer,
+        "employer": employer,
+        "description": description,
+        "location": location,
+        "opportunity_type": kind,
+        "source_category": "graduates24",
+        "closing_date": deadline,
+        "application_url": apply_url,
+    }
+
+
 def graduates24_candidates(max_per_category: int = 8):
     """Discover listing detail pages from Graduates24 without using Firecrawl credits."""
     found = []
@@ -314,45 +486,13 @@ def graduates24_candidates(max_per_category: int = 8):
             try:
                 page = requests.get(detail_url, headers=headers, timeout=45)
                 page.raise_for_status()
-                detail = BeautifulSoup(page.text, "html.parser")
+                record = graduates24_detail_record(page.text, detail_url, kind)
             except Exception:
                 log.exception("Could not read Graduates24 detail page: %s", detail_url)
                 continue
-            heading = detail.find("h1")
-            title = heading.get_text(" ", strip=True) if heading else ""
-            if not title:
-                continue
-            main = detail.find("main") or detail.find("article") or detail.body
-            description = re.sub(r"\s+", " ", main.get_text(" ", strip=True))[:3000] if main else ""
-            if looks_expired(title, description):
-                continue
-            deadline = None
-            match = re.search(r"(?:closing date|closes)[:\s]+([A-Za-z]+\s+\d{1,2},?\s+\d{4}|\d{1,2}\s+[A-Za-z]+\s+\d{4})", description, re.I)
-            if match:
-                raw = match.group(1).replace(",", "")
-                for fmt in ("%B %d %Y", "%b %d %Y", "%d %B %Y", "%d %b %Y"):
-                    try:
-                        deadline = datetime.strptime(raw, fmt).date().isoformat()
-                        break
-                    except ValueError:
-                        pass
-            if deadline and date.fromisoformat(deadline) < datetime.now(SAST).date():
-                continue
-            apply_url = None
-            for anchor in detail.find_all("a", href=True):
-                label = re.sub(r"\s+", " ", anchor.get_text(" ", strip=True)).strip().casefold()
-                if label in {"apply now", "click here to apply", "apply here", "apply online"}:
-                    target = requests.compat.urljoin(detail_url, anchor["href"])
-                    if is_http_url(target) and "graduates24.com" not in urlsplit(target).netloc.lower():
-                        apply_url = target
-                        break
-            found.append({
-                "url": detail_url, "title": title, "description": description,
-                "opportunity_type": kind, "source_category": "graduates24",
-                "closing_date": deadline, "application_url": apply_url,
-            })
+            if record:
+                found.append(record)
     return found
-
 
 def select_queries(now: datetime, count: int):
     count = max(1, min(count, len(SEARCH_QUERIES)))
